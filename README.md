@@ -78,6 +78,10 @@ From the command line, run `gradle wrapper` once to generate the wrapper jar, th
 | `Ui.kt` | Connect screen and the on-screen controller (buttons, D-pad, sticks) |
 | `MainActivity.kt` | Permissions, discoverability and screen switching |
 
+## License
+
+Source code: [GPL-3.0-or-later](LICENSE). See [`NOTICE`](NOTICE).
+
 ## Credits
 
 The interface uses the [Inter](https://github.com/rsms/inter) typeface under the SIL Open Font License
