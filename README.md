@@ -2,9 +2,10 @@
 
 **Turn your Android phone into a Bluetooth gamepad.**
 
-PhonePad makes your phone show up as a standard Xbox 360 style controller. Pair it with an
-Android TV and play PSP games in PPSSPP on the big screen. Only the phone needs the app. The TV
-just sees a normal Bluetooth controller, so there is nothing to install on the TV side.
+PhonePad makes your phone show up as a standard Xbox 360 style Bluetooth controller. Pair it with
+any device that accepts a Bluetooth gamepad, such as a TV, PC, tablet or another phone, and play
+anything that supports controllers. Only the phone needs the app. The other device just sees a
+normal Bluetooth gamepad, so there is nothing to install on its side.
 
 Built from scratch in Kotlin and Jetpack Compose. No root, no companion app, no server.
 
@@ -22,20 +23,22 @@ Built from scratch in Kotlin and Jetpack Compose. No root, no companion app, no 
 - Two on-screen analog sticks (left and right)
 - Registers as a real Bluetooth HID gamepad, so it works with anything that accepts one
 - Landscape controller screen with multi-touch, so you can hold several buttons at once
-- Simple connect screen: grant permission, make the phone visible, pick the TV from your paired devices
+- Simple connect screen: grant permission, make the phone visible, pick the device from your paired devices
 
 ## Quick start
 
 1. **Install** the APK from the [Releases page](https://github.com/Sutikshan-Mishra/PhonePad/releases/latest).
-2. **On the TV:** Settings → Remotes & Accessories → Add accessory (Bluetooth pairing mode).
+2. **On the other device:** open its Bluetooth settings and add a new device (on Android TV:
+   Settings → Remotes & Accessories → Add accessory).
 3. **On the phone:** open PhonePad, allow the Bluetooth permission, tap **Make phone visible**.
-4. **Pair:** pick the phone on the TV and accept the pairing request.
-5. **Connect:** back in PhonePad, tap the TV in the "Paired devices" list, then **Connect**.
+4. **Pair:** pick the phone on the other device and accept the pairing request.
+5. **Connect:** back in PhonePad, tap that device in the "Paired devices" list, then **Connect**.
 6. The controller screen opens and you're ready to play.
 
-## PPSSPP setup
+## Example: PPSSPP
 
-In PPSSPP go to Settings → Controls → Control mapping and press each PSP button to bind it.
+PhonePad works with any game or emulator that supports a gamepad. As an example, to play PSP games in
+PPSSPP, go to Settings → Controls → Control mapping and press each PSP button to bind it.
 It may also auto-detect the phone as an Xbox style pad.
 
 Suggested binding:
