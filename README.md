@@ -1,40 +1,79 @@
 # PhonePad
 
-Turns your Android phone into a Bluetooth gamepad (Xbox 360 style layout) so you can play
-PSP games in PPSSPP on an Android TV. Only the **phone** needs this app. The TV just sees a
-normal Bluetooth controller, so there is nothing to install on the TV side.
+**Turn your Android phone into a Bluetooth gamepad.**
 
-## Build
+PhonePad makes your phone show up as a standard Xbox 360 style controller. Pair it with an
+Android TV and play PSP games in PPSSPP on the big screen. Only the phone needs the app. The TV
+just sees a normal Bluetooth controller, so there is nothing to install on the TV side.
 
-1. Open this folder in Android Studio (Ladybug or newer). Let it sync.
-2. Plug in your phone (USB debugging on) and press Run.
+Built from scratch in Kotlin and Jetpack Compose. No root, no companion app, no server.
 
-Command line: run `gradle wrapper` once to generate the wrapper jar, then `./gradlew assembleDebug`.
-APK ends up in `app/build/outputs/apk/debug/`.
+[**Download the latest APK**](https://github.com/Sutikshan-Mishra/PhonePad/releases/latest)
 
-## Use
+## Features
 
-1. On the TV: Settings → Remotes & Accessories → Add accessory (Bluetooth pairing mode).
-2. On the phone: open PhonePad, allow the Bluetooth permission, tap **Make phone visible**.
-3. Pick the phone on the TV and accept pairing.
-4. Back in PhonePad, tap the TV in the "Paired devices" list → Connect.
-5. The controller screen opens. In PPSSPP: Settings → Controls → Control mapping, and
-   press each PSP button to bind it (or it may auto-detect as an Xbox-style pad).
+- Full Xbox 360 style layout: A/B/X/Y, D-pad, LB/RB, LT/RT, Start, Back and Guide
+- Two on-screen analog sticks (left and right)
+- Registers as a real Bluetooth HID gamepad, so it works with anything that accepts one
+- Landscape controller screen with multi-touch, so you can hold several buttons at once
+- Simple connect screen: grant permission, make the phone visible, pick the TV from your paired devices
 
-Suggested PPSSPP binding: D-pad → D-pad, left stick → analog, A → Cross, B → Circle,
-X → Square, Y → Triangle, LB → L, RB → R, Start → Start, Back → Select.
+## Quick start
 
-## Notes
+1. **Install** the APK from the [Releases page](https://github.com/Sutikshan-Mishra/PhonePad/releases/latest).
+2. **On the TV:** Settings → Remotes & Accessories → Add accessory (Bluetooth pairing mode).
+3. **On the phone:** open PhonePad, allow the Bluetooth permission, tap **Make phone visible**.
+4. **Pair:** pick the phone on the TV and accept the pairing request.
+5. **Connect:** back in PhonePad, tap the TV in the "Paired devices" list, then **Connect**.
+6. The controller screen opens and you're ready to play.
 
-- Needs Android 9+ on the phone and a phone whose Bluetooth stack supports the HID Device
-  profile. Most Pixels, Motorola, OnePlus and Xiaomi phones work. Some Samsung and a few
-  other OEM builds block it. If the app says "can't act as a gamepad", that's why.
+## PPSSPP setup
+
+In PPSSPP go to Settings → Controls → Control mapping and press each PSP button to bind it.
+It may also auto-detect the phone as an Xbox style pad.
+
+Suggested binding:
+
+| PhonePad | PSP |
+| --- | --- |
+| D-pad | D-pad |
+| Left stick | Analog stick |
+| A | Cross |
+| B | Circle |
+| X | Square |
+| Y | Triangle |
+| LB / RB | L / R |
+| Start | Start |
+| Back | Select |
+
+## Requirements and limitations
+
+- Android 9 (API 28) or newer.
+- The phone's Bluetooth stack must support the **HID Device** profile. Most Pixel, Motorola,
+  OnePlus and Xiaomi phones do. Some Samsung and a few other OEM builds block it. If the app
+  says it can't act as a gamepad, that is why.
 - Only one app can own the HID Device role at a time.
-- Works with anything that accepts a Bluetooth gamepad (PCs, tablets, other phones too).
+- LT and RT are on/off buttons for now, not pressure sensitive.
 - Sticks have no click (L3/R3) yet.
 
-## CI
+## Build from source
+
+1. Open this folder in Android Studio (Ladybug or newer) and let it sync.
+2. Plug in your phone with USB debugging on and press Run.
+
+From the command line, run `gradle wrapper` once to generate the wrapper jar, then
+`./gradlew assembleDebug`. The APK ends up in `app/build/outputs/apk/debug/`.
+
+## Project layout
+
+| File | What it does |
+| --- | --- |
+| `HidGamepad.kt` | Bluetooth HID Device setup, report descriptor and input reports |
+| `Ui.kt` | Connect screen and the on-screen controller (buttons, D-pad, sticks) |
+| `MainActivity.kt` | Permissions, discoverability and screen switching |
+
+## CI and releases
 
 `.github/workflows/build.yml` builds a debug APK on every push and pull request. Download it
-from the run's **Artifacts** section on GitHub (Actions tab). Push a tag like `v1.0` and it also
-publishes a Release with the APK attached. You can trigger a build by hand from the Actions tab too.
+from the run's **Artifacts** section in the Actions tab. Pushing a tag like `v1.0` also publishes
+a GitHub Release with the APK attached. You can start a build by hand from the Actions tab too.
