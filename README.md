@@ -12,6 +12,7 @@ Built from scratch in Kotlin and Jetpack Compose. No root, no companion app, no 
 
 ## Features
 
+- AMOLED black, iOS-style interface with the Inter typeface (a close match to SF Pro)
 - Full Xbox 360 style layout: A/B/X/Y, D-pad, LB/RB, LT/RT, Start, Back and Guide
 - Two on-screen analog sticks (left and right)
 - Registers as a real Bluetooth HID gamepad, so it works with anything that accepts one
@@ -71,6 +72,11 @@ From the command line, run `gradle wrapper` once to generate the wrapper jar, th
 | `HidGamepad.kt` | Bluetooth HID Device setup, report descriptor and input reports |
 | `Ui.kt` | Connect screen and the on-screen controller (buttons, D-pad, sticks) |
 | `MainActivity.kt` | Permissions, discoverability and screen switching |
+
+## Credits
+
+The interface uses the [Inter](https://github.com/rsms/inter) typeface under the SIL Open Font License
+(see `fonts/Inter-OFL-LICENSE.txt`).
 
 ## CI and releases
 
