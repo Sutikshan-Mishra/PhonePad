@@ -12,13 +12,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -49,19 +51,27 @@ class MainActivity : ComponentActivity() {
         requestPermissionOrStart()
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(Modifier.fillMaxSize(), color = Color(0xFF0E0F13)) {
-                    PhonePadApp(
-                        pad = pad,
-                        hasPermission = hasPermission,
-                        onRequestPermission = { requestPermissionOrStart() },
-                        onMakeDiscoverable = {
-                            startActivity(
-                                Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
-                                    .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
-                            )
-                        }
-                    )
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Ios.Blue,
+                    background = Ios.Black,
+                    surface = Ios.Black,
+                )
+            ) {
+                ProvideTextStyle(TextStyle(fontFamily = Inter, letterSpacing = (-0.2).sp)) {
+                    Surface(Modifier.fillMaxSize(), color = Ios.Black) {
+                        PhonePadApp(
+                            pad = pad,
+                            hasPermission = hasPermission,
+                            onRequestPermission = { requestPermissionOrStart() },
+                            onMakeDiscoverable = {
+                                startActivity(
+                                    Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
+                                        .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }

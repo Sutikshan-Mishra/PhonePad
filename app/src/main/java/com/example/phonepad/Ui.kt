@@ -1,29 +1,35 @@
 package com.example.phonepad
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,26 +41,26 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.abs
 import kotlin.math.roundToInt
-
-private val Grey = Color(0xFF9AA0A6)
-private val GreenA = Color(0xFF4CAF50)
-private val RedB = Color(0xFFE53935)
-private val BlueX = Color(0xFF1E88E5)
-private val YellowY = Color(0xFFFDD835)
 
 // =============================================================================================
 // Root
@@ -107,81 +113,160 @@ fun ConnectScreen(
     val status = when {
         !hasPermission -> "Bluetooth permission needed"
         pad.link == LinkState.UNAVAILABLE -> pad.error ?: "Gamepad mode unavailable"
-        pad.link == LinkState.STARTING -> "Starting…"
-        pad.link == LinkState.READY -> "Ready. Pair with your TV, then tap it in the list."
-        pad.link == LinkState.CONNECTING -> "Connecting to ${pad.hostName ?: "TV"}…"
+        pad.link == LinkState.STARTING -> "Starting"
+        pad.link == LinkState.READY -> "Ready to pair"
+        pad.link == LinkState.CONNECTING -> "Connecting to ${pad.hostName ?: "TV"}"
         else -> "Connected to ${pad.hostName ?: "TV"}"
+    }
+    val statusColor = when {
+        !hasPermission || pad.link == LinkState.UNAVAILABLE -> Ios.Red
+        pad.link == LinkState.STARTING || pad.link == LinkState.CONNECTING -> Ios.Orange
+        pad.link == LinkState.READY -> Ios.Blue
+        else -> Ios.Green
     }
 
     Row(
         Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp, vertical = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(32.dp),
+            .padding(horizontal = 40.dp, vertical = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(40.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("PhonePad", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Text(status, color = Color(0xFF8AB4F8), fontSize = 15.sp)
+        // ---- left: title, status, actions ----
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(
-                "1. On the TV: Settings → Remotes & Accessories → Add accessory.\n" +
-                    "2. Tap “Make phone visible”, then pick this phone on the TV and accept the pairing.\n" +
-                    "3. Tap the TV in the list on the right to connect.",
-                color = Color(0xFFBDC1C6),
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
+                "PhonePad",
+                color = Ios.Label,
+                fontSize = 36.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1).sp,
             )
+            Spacer(Modifier.height(6.dp))
+            StatusPill(status, statusColor)
+            Spacer(Modifier.height(22.dp))
+
             if (!hasPermission) {
-                Button(onClick = onRequestPermission) { Text("Grant Bluetooth permission") }
+                IosButton("Allow Bluetooth", Modifier.fillMaxWidth(), onClick = onRequestPermission)
             } else {
-                Button(onClick = onMakeDiscoverable) { Text("Make phone visible (5 min)") }
+                IosButton("Make Phone Visible", Modifier.fillMaxWidth(), onClick = onMakeDiscoverable)
             }
-            OutlinedButton(onClick = onOpenPad) { Text("Open controller") }
+            Spacer(Modifier.height(10.dp))
+            IosButton(
+                "Open Controller",
+                Modifier.fillMaxWidth(),
+                style = ButtonStyle.Tinted,
+                onClick = onOpenPad,
+            )
             if (pad.link == LinkState.CONNECTED) {
-                TextButton(onClick = { pad.disconnect() }) { Text("Disconnect") }
+                Spacer(Modifier.height(10.dp))
+                IosButton(
+                    "Disconnect",
+                    Modifier.fillMaxWidth(),
+                    style = ButtonStyle.Destructive,
+                    onClick = { pad.disconnect() },
+                )
             }
+
+            Spacer(Modifier.height(18.dp))
+            Text(
+                "On the TV, open Settings, Remotes & Accessories, Add accessory. " +
+                    "Tap Make Phone Visible, pick this phone on the TV, then tap the TV in the list.",
+                color = Ios.Label2,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
         }
 
-        Column(Modifier.weight(1f)) {
+        // ---- right: paired devices ----
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+        ) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 4.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Paired devices", color = Color.White, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = { tick++ }) { Text("Refresh") }
-            }
-            if (devices.isEmpty()) {
                 Text(
-                    "Nothing paired yet. Pair the TV first (steps on the left).",
-                    color = Color(0xFF9AA0A6),
-                    fontSize = 13.sp,
+                    "PAIRED DEVICES",
+                    color = Ios.Label2,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.4.sp,
                 )
+                TextAction("Refresh") { tick++ }
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(devices, key = { it.address }) { device ->
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Ios.Cell)
+            ) {
+                if (devices.isEmpty()) {
+                    Text(
+                        "Nothing paired yet. Pair the TV first.",
+                        color = Ios.Label2,
+                        fontSize = 14.sp,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+                devices.forEachIndexed { index, device ->
+                    if (index > 0) {
+                        Box(
+                            Modifier
+                                .padding(start = 16.dp)
+                                .fillMaxWidth()
+                                .height(0.5.dp)
+                                .background(Ios.Separator)
+                        )
+                    }
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF1B1D24))
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                            .padding(start = 16.dp, end = 4.dp)
+                            .height(52.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             pad.nameOf(device),
-                            color = Color.White,
+                            color = Ios.Label,
+                            fontSize = 16.sp,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                         )
-                        TextButton(
-                            onClick = { pad.connect(device) },
-                            enabled = pad.link == LinkState.READY,
-                        ) { Text("Connect") }
+                        TextAction("Connect", enabled = pad.link == LinkState.READY) {
+                            pad.connect(device)
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StatusPill(text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = Ios.Label2, fontSize = 15.sp, maxLines = 2)
     }
 }
 
@@ -206,10 +291,10 @@ fun ControllerScreen(pad: HidGamepad, onBack: () -> Unit) {
                 .fillMaxWidth(0.36f)
         ) {
             Row(Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PadButton("LT", width = 66.dp, height = 40.dp, shape = RoundedCornerShape(10.dp)) {
+                PadButton("LT", width = 66.dp, height = 40.dp, shape = RoundedCornerShape(12.dp)) {
                     pad.setTrigger(0, it)
                 }
-                PadButton("LB", width = 66.dp, height = 40.dp, shape = RoundedCornerShape(10.dp)) {
+                PadButton("LB", width = 66.dp, height = 40.dp, shape = RoundedCornerShape(12.dp)) {
                     pad.setButton(Btn.LB, it)
                 }
             }
@@ -229,48 +314,63 @@ fun ControllerScreen(pad: HidGamepad, onBack: () -> Unit) {
                 .fillMaxWidth(0.36f)
         ) {
             Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PadButton("RB", width = 66.dp, height = 40.dp, shape = RoundedCornerShape(10.dp)) {
+                PadButton("RB", width = 66.dp, height = 40.dp, shape = RoundedCornerShape(12.dp)) {
                     pad.setButton(Btn.RB, it)
                 }
-                PadButton("RT", width = 66.dp, height = 40.dp, shape = RoundedCornerShape(10.dp)) {
+                PadButton("RT", width = 66.dp, height = 40.dp, shape = RoundedCornerShape(12.dp)) {
                     pad.setTrigger(1, it)
                 }
             }
             Box(Modifier.align(Alignment.TopEnd).padding(top = 52.dp, end = 6.dp).size(136.dp)) {
-                PadButton("Y", Modifier.align(Alignment.TopCenter), color = YellowY) { pad.setButton(Btn.Y, it) }
-                PadButton("A", Modifier.align(Alignment.BottomCenter), color = GreenA) { pad.setButton(Btn.A, it) }
-                PadButton("X", Modifier.align(Alignment.CenterStart), color = BlueX) { pad.setButton(Btn.X, it) }
-                PadButton("B", Modifier.align(Alignment.CenterEnd), color = RedB) { pad.setButton(Btn.B, it) }
+                FaceButton("Y", Ios.Yellow, Modifier.align(Alignment.TopCenter)) { pad.setButton(Btn.Y, it) }
+                FaceButton("A", Ios.Green, Modifier.align(Alignment.BottomCenter)) { pad.setButton(Btn.A, it) }
+                FaceButton("X", Ios.Blue, Modifier.align(Alignment.CenterStart)) { pad.setButton(Btn.X, it) }
+                FaceButton("B", Ios.Red, Modifier.align(Alignment.CenterEnd)) { pad.setButton(Btn.B, it) }
             }
             Stick(128.dp, Modifier.align(Alignment.BottomStart)) { x, y ->
                 pad.setStick(true, x, y)
             }
         }
 
-        // ---- center: Back / Guide / Start + status ----
+        // ---- center: Back / Guide / Start ----
         Row(
             Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PadButton("BACK", width = 62.dp, height = 32.dp, shape = RoundedCornerShape(16.dp)) {
+            PadButton("Back", width = 62.dp, height = 32.dp, shape = RoundedCornerShape(16.dp), fontSize = 12.sp) {
                 pad.setButton(Btn.BACK, it)
             }
-            PadButton("◉", width = 44.dp, height = 44.dp) { pad.setButton(Btn.GUIDE, it) }
-            PadButton("START", width = 62.dp, height = 32.dp, shape = RoundedCornerShape(16.dp)) {
+            PadButton(
+                "",
+                width = 40.dp,
+                height = 40.dp,
+                shape = CircleShape,
+                content = {
+                    Canvas(Modifier.size(18.dp)) {
+                        drawCircle(Ios.Blue, radius = size.minDimension / 2f - 1.dp.toPx(), style = Stroke(width = 2.dp.toPx()))
+                        drawCircle(Ios.Blue, radius = size.minDimension / 5f)
+                    }
+                },
+            ) {
+                pad.setButton(Btn.GUIDE, it)
+            }
+            PadButton("Start", width = 62.dp, height = 32.dp, shape = RoundedCornerShape(16.dp), fontSize = 12.sp) {
                 pad.setButton(Btn.START, it)
             }
         }
+
+        // ---- bottom center: status ----
         Column(
             Modifier.align(Alignment.BottomCenter),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                if (pad.link == LinkState.CONNECTED) "Connected to ${pad.hostName ?: "TV"}" else "Not connected",
-                color = if (pad.link == LinkState.CONNECTED) GreenA else Color(0xFFFF8A80),
-                fontSize = 12.sp,
+            val connected = pad.link == LinkState.CONNECTED
+            StatusPill(
+                if (connected) "Connected to ${pad.hostName ?: "TV"}" else "Not connected",
+                if (connected) Ios.Green else Ios.Red,
             )
-            TextButton(onClick = onBack) { Text("Connection settings", fontSize = 12.sp) }
+            TextAction("Connection Settings", onClick = onBack)
         }
     }
 }
@@ -279,26 +379,58 @@ fun ControllerScreen(pad: HidGamepad, onBack: () -> Unit) {
 // Controls
 // =============================================================================================
 
+/** Round A/B/X/Y button: tinted at rest, solid color while pressed. */
+@Composable
+fun FaceButton(
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit,
+) {
+    PadButton(
+        label,
+        modifier,
+        width = 52.dp,
+        height = 52.dp,
+        shape = CircleShape,
+        idle = color.copy(alpha = 0.16f),
+        active = color,
+        textColor = color,
+        activeTextColor = Ios.Black,
+        fontSize = 19.sp,
+        onChange = onChange,
+    )
+}
+
 @Composable
 fun PadButton(
     label: String,
     modifier: Modifier = Modifier,
     width: Dp = 50.dp,
     height: Dp = 50.dp,
-    color: Color = Grey,
     shape: Shape = CircleShape,
+    idle: Color = Ios.Cell,
+    active: Color = Ios.Cell3,
+    textColor: Color = Ios.Label2,
+    activeTextColor: Color = Ios.Label,
+    fontSize: TextUnit = 14.sp,
+    content: (@Composable BoxScope.() -> Unit)? = null,
     onChange: (Boolean) -> Unit,
 ) {
     var down by remember { mutableStateOf(false) }
     val view = LocalView.current
     val callback by rememberUpdatedState(onChange)
+    val scale by animateFloatAsState(if (down) 0.94f else 1f, label = "padScale")
 
     Box(
         modifier
             .size(width, height)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
-            .background(if (down) color else color.copy(alpha = 0.28f))
-            .border(2.dp, color, shape)
+            .background(if (down) active else idle)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -315,7 +447,16 @@ fun PadButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        if (content != null) {
+            content()
+        } else {
+            Text(
+                label,
+                color = if (down) activeTextColor else textColor,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = fontSize,
+            )
+        }
     }
 }
 
@@ -325,13 +466,14 @@ fun Stick(diameter: Dp, modifier: Modifier = Modifier, onMove: (Float, Float) ->
     var knob by remember { mutableStateOf(Offset.Zero) } // normalized, -1..1
     val callback by rememberUpdatedState(onMove)
     var travelPx by remember { mutableStateOf(0f) }
+    val active = knob != Offset.Zero
 
     Box(
         modifier
             .size(diameter)
             .clip(CircleShape)
-            .background(Color(0x22FFFFFF))
-            .border(2.dp, Color(0x66FFFFFF), CircleShape)
+            .background(Ios.Cell)
+            .border(1.dp, Ios.Cell2, CircleShape)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -363,9 +505,9 @@ fun Stick(diameter: Dp, modifier: Modifier = Modifier, onMove: (Float, Float) ->
         Box(
             Modifier
                 .offset { IntOffset((knob.x * travelPx).roundToInt(), (knob.y * travelPx).roundToInt()) }
-                .size(diameter * 0.45f)
+                .size(diameter * 0.44f)
                 .clip(CircleShape)
-                .background(Color(0xCCFFFFFF))
+                .background(if (active) Color(0xFFE5E5EA) else Ios.Knob)
         )
     }
 }
@@ -393,8 +535,8 @@ fun DPad(
         modifier
             .size(diameter)
             .clip(CircleShape)
-            .background(Color(0x22FFFFFF))
-            .border(2.dp, Color(0x66FFFFFF), CircleShape)
+            .background(Ios.Cell)
+            .border(1.dp, Ios.Cell2, CircleShape)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down0 = awaitFirstDown(requireUnconsumed = false)
@@ -417,11 +559,103 @@ fun DPad(
                 }
             },
     ) {
-        val on = Color.White
-        val off = Color(0x55FFFFFF)
-        Text("▲", Modifier.align(Alignment.TopCenter).padding(top = 8.dp), color = if (up) on else off, fontSize = 20.sp)
-        Text("▼", Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp), color = if (down) on else off, fontSize = 20.sp)
-        Text("◀", Modifier.align(Alignment.CenterStart).padding(start = 10.dp), color = if (left) on else off, fontSize = 20.sp)
-        Text("▶", Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), color = if (right) on else off, fontSize = 20.sp)
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2f, size.height / 2f)
+            val r = size.minDimension / 2f
+            val dist = r * 0.62f
+            val s = r * 0.14f
+            val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+            fun chevron(ux: Float, uy: Float, on: Boolean) {
+                val px = -uy
+                val py = ux
+                val tip = Offset(c.x + ux * (dist + s * 0.5f), c.y + uy * (dist + s * 0.5f))
+                val a = Offset(c.x + ux * (dist - s * 0.5f) + px * s, c.y + uy * (dist - s * 0.5f) + py * s)
+                val b = Offset(c.x + ux * (dist - s * 0.5f) - px * s, c.y + uy * (dist - s * 0.5f) - py * s)
+                val path = Path().apply {
+                    moveTo(a.x, a.y)
+                    lineTo(tip.x, tip.y)
+                    lineTo(b.x, b.y)
+                }
+                drawPath(path, if (on) Ios.Label else Ios.Label3, style = stroke)
+            }
+            chevron(0f, -1f, up)
+            chevron(0f, 1f, down)
+            chevron(-1f, 0f, left)
+            chevron(1f, 0f, right)
+        }
     }
+}
+
+// =============================================================================================
+// iOS-style buttons
+// =============================================================================================
+
+enum class ButtonStyle { Filled, Tinted, Destructive }
+
+@Composable
+fun IosButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: ButtonStyle = ButtonStyle.Filled,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val alpha by animateFloatAsState(
+        if (!enabled) 0.4f else if (pressed) 0.6f else 1f,
+        label = "buttonAlpha",
+    )
+    val bg = when (style) {
+        ButtonStyle.Filled -> Ios.Blue
+        ButtonStyle.Tinted -> Ios.Cell
+        ButtonStyle.Destructive -> Ios.Cell
+    }
+    val fg = when (style) {
+        ButtonStyle.Filled -> Color.White
+        ButtonStyle.Tinted -> Ios.Blue
+        ButtonStyle.Destructive -> Ios.Red
+    }
+    Box(
+        modifier
+            .height(50.dp)
+            .alpha(alpha)
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Plain blue text action, like a navigation bar button. */
+@Composable
+fun TextAction(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val alpha by animateFloatAsState(
+        if (!enabled) 0.35f else if (pressed) 0.5f else 1f,
+        label = "actionAlpha",
+    )
+    Text(
+        text,
+        color = Ios.Blue,
+        fontSize = 15.sp,
+        modifier = Modifier
+            .alpha(alpha)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    )
 }
