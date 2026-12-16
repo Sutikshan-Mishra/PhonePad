@@ -10,6 +10,11 @@ Built from scratch in Kotlin and Jetpack Compose. No root, no companion app, no 
 
 [**Download the latest APK**](https://github.com/Sutikshan-Mishra/PhonePad/releases/latest)
 
+<p align="center">
+  <img src="docs/connect.jpg" alt="PhonePad connect screen" width="48%">
+  <img src="docs/controller.jpg" alt="PhonePad controller screen" width="48%">
+</p>
+
 ## Features
 
 - AMOLED black, iOS-style interface with the Inter typeface (a close match to SF Pro)
